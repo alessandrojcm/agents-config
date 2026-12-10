@@ -10,22 +10,6 @@
   "instructions": [
     "/Users/alessandrojcm/.config/opencode/instructions/report-issue.md"
   ],
-  "agents": {
-    "build": {
-      "mode": "all",
-      "system": "{file:./prompts/build.md}",
-      "model": "claude-agent/opus",
-      "permissions": [
-        { "action": "grep", "resource": "*", "effect": "deny" },
-        { "action": "subagent", "resource": "*", "effect": "deny" },
-        { "action": "subagent", "resource": "indexer", "effect": "allow" },
-        { "action": "subagent", "resource": "docs", "effect": "allow" },
-        { "action": "subagent", "resource": "browser", "effect": "allow" },
-        { "action": "subagent", "resource": "build", "effect": "allow" }
-      ]
-    }
-  },
-
   "mcp": {
     "servers": {
       "ynab": {

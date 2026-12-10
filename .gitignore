@@ -33,3 +33,7 @@ opencode/toast-marketplace/
 # and delete the symlink whenever a pull recreates it.
 opencode/plugins/nono-sandbox.ts
 opencode/skills/nono-sandbox
+
+# dotagents generated output
+agents/
+opencode/agents/

@@ -290,3 +290,31 @@ source = "path:skills/update-agents-md"
 [[skills]]
 name = "writing-tickets"
 source = "path:skills/writing-tickets"
+
+# Agents: source in subagents/agents/<name>.md; the OpenCode file is embedded
+# under dotagents_native.opencode. Generated into ~/.config/opencode/agents/.
+
+[[subagents]]
+name = "browser"
+source = "path:subagents"
+targets = ["opencode"]
+
+[[subagents]]
+name = "build"
+source = "path:subagents"
+targets = ["opencode"]
+
+[[subagents]]
+name = "docs"
+source = "path:subagents"
+targets = ["opencode"]
+
+[[subagents]]
+name = "indexer"
+source = "path:subagents"
+targets = ["opencode"]
+
+[[subagents]]
+name = "structural-indexer"
+source = "path:subagents"
+targets = ["opencode"]

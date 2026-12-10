@@ -381,3 +381,18 @@ resolved_commit = "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e"
 
 [skills.writing-tickets]
 source = "path:skills/writing-tickets"
+
+[subagents.browser]
+source = "path:subagents"
+
+[subagents.build]
+source = "path:subagents"
+
+[subagents.docs]
+source = "path:subagents"
+
+[subagents.indexer]
+source = "path:subagents"
+
+[subagents.structural-indexer]
+source = "path:subagents"
