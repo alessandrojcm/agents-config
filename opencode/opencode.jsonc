@@ -1,0 +1,71 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  "model": "claude-agent/opus",
+  "small_model": "claude-agent/opus",
+  "plugins": [
+    "./plugins/astgrep",
+    "./plugins/session-retro"
+  ],
+  "instructions": [
+    "/Users/alessandrojcm/.config/opencode/instructions/report-issue.md"
+  ],
+  "agents": {
+    "build": {
+      "mode": "all",
+      "system": "{file:./prompts/build.md}",
+      "model": "claude-agent/opus",
+      "permissions": [
+        { "action": "sentry_*", "resource": "*", "effect": "deny" },
+        { "action": "grep", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "indexer", "effect": "allow" },
+        { "action": "subagent", "resource": "docs", "effect": "allow" },
+        { "action": "subagent", "resource": "browser", "effect": "allow" },
+        { "action": "subagent", "resource": "build", "effect": "allow" }
+      ]
+    },
+    "triaging": {
+      "description": "Investigates production issues with Sentry access. Use when debugging incidents, errors, traces, logs, monitors, service health, or observability questions.",
+      "system": "{file:./prompts/build.md}",
+      "model": "claude-agent/opus",
+      "permissions": [
+        { "action": "sentry_*", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "indexer", "effect": "allow" },
+        { "action": "subagent", "resource": "docs", "effect": "allow" },
+        { "action": "subagent", "resource": "browser", "effect": "allow" }
+      ]
+    }
+  },
+
+  "mcp": {
+    "servers": {
+      "ynab": {
+        "type": "local",
+        "command": [
+          "uv",
+          "tool",
+          "run",
+          "mcp-ynab"
+        ],
+        "environment": {
+          "YNAB_API_KEY": "{file:~/.secrets/ynab-api-key}"
+        }
+      },
+      "browse": {
+        "type": "local",
+        "command": [
+          "/Users/alessandrojcm/.local/bin/browse",
+          "mcp"
+        ],
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        },
+        "cwd": "/Users/alessandrojcm",
+        "pool": true
+      }
+    }
+  },
+}

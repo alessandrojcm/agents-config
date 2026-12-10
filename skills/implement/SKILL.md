@@ -6,14 +6,12 @@ disable-model-invocation: true
 
 Implement the work described by the user in the spec or tickets.
 
-Before writing each piece of code or test, find its precedent: the existing helper or pattern that already does this job, the existing tests for the unit you're changing, and the directory or domain that owns the change. Start from the precedents the ticket or spec names; search the codebase (`AGENTS.md`, `CONTEXT-MAP.md`, the layout, neighbouring code) only for what they leave uncovered. Extend what's there and place new files beside their siblings.
+If the user passes a ticket reference, fetch it (and its spec, if any) from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
 
-Keep a **precedent list** as you go: one line per new function, type, test, and file, naming the precedent it follows (module/symbol or path), or "none — <reason>". **Completion criterion:** every new function, type, test, and file is on the list.
-
-Use /tdd where possible, at pre-agreed seams.
+Call the Skill tool with "tdd" where possible, at pre-agreed seams.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
-Once done, use /code-review to review the work, handing it the precedent list.
+Once done, commit your work to the current branch.
 
-Commit your work to the current branch.
+Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.

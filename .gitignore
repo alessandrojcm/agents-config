@@ -1,4 +1,3 @@
-# dot-agents generated files
 .DS_Store
 *.swp
 *.swo
@@ -8,10 +7,29 @@
 local/*
 !local/.gitkeep
 
-# Secrets (add your own patterns)
-# secrets/
-# *.secret
-# .env*
-
 skills/**/__pycache__/*
 skills/copy-adoption-report/**
+
+
+# OpenCode config (opencode/ is symlinked from ~/.config/opencode)
+opencode/node_modules
+opencode/.opencode/node_modules
+opencode/.gitignore
+opencode/opencode.json
+opencode/tui.json
+opencode/AGENTS.md
+opencode/bench/*
+opencode/scripts/*
+opencode/commands/work-ticket.md
+opencode/.npmrc
+opencode/package-lock.json
+opencode/service*
+opencode/agent/
+opencode/cli.json
+opencode/.ghcontext
+opencode/toast-marketplace/
+# symlinks owned by `nono pull nolabs-ai/opencode` (pack store lives in ~/.config/nono/packages).
+# plugins/nono-sandbox.ts is the pack's V1 plugin; we ship our own V2 port in plugins/nono-sandbox/
+# and delete the symlink whenever a pull recreates it.
+opencode/plugins/nono-sandbox.ts
+opencode/skills/nono-sandbox
