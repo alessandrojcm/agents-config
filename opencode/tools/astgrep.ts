@@ -1,5 +1,6 @@
 import { Plugin } from "@opencode/plugin/effect";
 import { Effect, Schema } from "effect";
+import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -99,18 +100,31 @@ async function runAstGrep(
   cwd: string,
   signal: AbortSignal,
 ): Promise<string> {
-  const proc = Bun.spawn({
-    cmd: [astGrepExe, ...args],
-    cwd,
-    stdout: "pipe",
-    stderr: "pipe",
-    signal,
+  // node:child_process, not Bun.spawn: OpenCode loads this plugin under Bun on the Mac and under
+  // Node on the Brain. `ast-grep` is resolved from the server's PATH.
+  const { exitCode, stdout, stderr } = await new Promise<{
+    exitCode: number | null;
+    stdout: string;
+    stderr: string;
+  }>((resolve, reject) => {
+    const proc = spawn(astGrepExe, args, {
+      cwd,
+      signal,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const stdoutChunks: Buffer[] = [];
+    const stderrChunks: Buffer[] = [];
+    proc.stdout.on("data", (chunk: Buffer) => stdoutChunks.push(chunk));
+    proc.stderr.on("data", (chunk: Buffer) => stderrChunks.push(chunk));
+    proc.once("error", reject);
+    proc.once("close", (code) =>
+      resolve({
+        exitCode: code,
+        stdout: Buffer.concat(stdoutChunks).toString("utf8"),
+        stderr: Buffer.concat(stderrChunks).toString("utf8"),
+      }),
+    );
   });
-  const [exitCode, stdout, stderr] = await Promise.all([
-    proc.exited,
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ]);
   const out = stdout.trim();
   const err = stderr.trim();
 

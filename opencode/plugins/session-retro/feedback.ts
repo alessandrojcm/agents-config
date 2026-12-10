@@ -137,13 +137,13 @@ export function formatRuleSummary(rows: ReadonlyArray<RuleSummaryRow>, days: num
 
 // ---------- fix sessions ----------
 
-export function configDir(env: Readonly<Record<string, string | undefined>> = Bun.env): string {
+export function configDir(env: Readonly<Record<string, string | undefined>> = process.env): string {
   const base = env.XDG_CONFIG_HOME && env.XDG_CONFIG_HOME.length > 0 ? env.XDG_CONFIG_HOME : `${env.HOME ?? "~"}/.config`;
   return `${base.replace(/\/+$/, "")}/opencode`;
 }
 
 /** Shortens a path under HOME to `~/…` for display. */
-export function displayPath(path: string, home = Bun.env.HOME): string {
+export function displayPath(path: string, home = process.env.HOME): string {
   if (home && (path === home || path.startsWith(`${home}/`))) return `~${path.slice(home.length)}`;
   return path;
 }

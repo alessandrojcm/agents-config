@@ -1,10 +1,13 @@
+import { mkdir, rm } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
+
 import { describe, expect, test } from "bun:test";
 import { openDb } from "./db.ts";
 
 function fresh() {
   return openDb(":memory:");
 }
-// openDb is async (Bun-native directory creation); every test awaits it.
+// openDb is async (it creates missing parent directories); every test awaits it.
 
 describe("db", () => {
   test("creates schema idempotently", async () => {
@@ -12,7 +15,7 @@ describe("db", () => {
     db.migrate();
     db.migrate();
     const tables = db.raw
-      .query<{ name: string }, []>(`select name from sqlite_master where type='table' order by name`)
+      .prepare(`select name from sqlite_master where type='table' order by name`)
       .all()
       .map((r) => r.name);
     expect(tables).toEqual(
@@ -184,11 +187,10 @@ describe("db", () => {
   });
 
   test("migrates a retro-era friction table without losing rows", async () => {
-    const dir = `${import.meta.dir}/.tmp-${Date.now()}-migrate`;
+    const dir = `${import.meta.dirname}/.tmp-${Date.now()}-migrate`;
     const path = `${dir}/retro.db`;
-    await Bun.write(path, "");
-    const { Database } = await import("bun:sqlite");
-    const old = new Database(path);
+    await mkdir(dir, { recursive: true });
+    const old = new DatabaseSync(path);
     old.exec(`create table friction (id text primary key, session_id text not null, turn_id text, source text not null,
       type text not null, severity text not null, evidence text, root_cause text, fix_target text, fix_suggestion text,
       run_id text, created integer not null);
@@ -200,7 +202,7 @@ describe("db", () => {
     expect(db.friction("fr_old")).toMatchObject({ source: "llm", status: "open", resolution: null, fix_session_id: null });
     expect(db.issues()).toHaveLength(0);
     db.close();
-    await Bun.$`rm -rf ${dir}`.quiet();
+    await rm(dir, { recursive: true, force: true });
   });
 
   test("readonly query rejects non-select", async () => {
@@ -246,20 +248,22 @@ describe("db readonly hardening", () => {
   });
 
   test("readonly connection refuses CTE-wrapped writes at the SQLite level", async () => {
-    const dir = `${import.meta.dir}/.tmp-${Date.now()}`;
+    const dir = `${import.meta.dirname}/.tmp-${Date.now()}`;
     const path = `${dir}/ro.db`;
     const w = await openDb(path);
     w.upsertSession({ id: "s1", projectDir: "/p", now: 1 });
-    w.close();
+    // The plugin's writer stays open while retro_query reads. Bun's node:sqlite cannot open a WAL
+    // database read-only after every writer has closed (no -shm file left to map).
     const ro = await openDb(path, { readonly: true });
-    expect(() => ro.readonlyQuery("with x as (select 1) delete from session")).toThrow();
+    expect(() => ro.readonlyQuery("with x as (select 1) delete from session")).toThrow(/readonly/);
     expect(ro.readonlyQuery("select count(*) as n from session")).toEqual([{ n: 1 }]);
     ro.close();
-    await Bun.$`rm -rf ${dir}`.quiet();
+    w.close();
+    await rm(dir, { recursive: true, force: true });
   });
 
   test("openDb creates missing parent directories and does not truncate an existing db", async () => {
-    const dir = `${import.meta.dir}/.tmp-${Date.now()}-b`;
+    const dir = `${import.meta.dirname}/.tmp-${Date.now()}-b`;
     const path = `${dir}/nested/deeper/retro.db`;
     const a = await openDb(path);
     a.upsertSession({ id: "keep", projectDir: "/p", now: 1 });
@@ -267,6 +271,6 @@ describe("db readonly hardening", () => {
     const b = await openDb(path);
     expect(b.session("keep")?.id).toBe("keep");
     b.close();
-    await Bun.$`rm -rf ${dir}`.quiet();
+    await rm(dir, { recursive: true, force: true });
   });
 });

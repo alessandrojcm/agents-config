@@ -1,4 +1,12 @@
-import { Database } from "bun:sqlite";
+import { mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
+import {
+  DatabaseSync,
+  type SQLInputValue,
+  type SQLOutputValue,
+  type StatementResultingChanges,
+  type StatementSync,
+} from "node:sqlite";
 
 import type { FixTarget, IssueStatus } from "./feedback.ts";
 
@@ -8,7 +16,7 @@ export type Severity = "low" | "medium" | "high";
 /** `agent` rows come from the `report_issue` tool; `llm` rows are legacy retro findings (no longer written). */
 export type FrictionSource = "rule" | "llm" | "agent";
 /** Values SQLite can return from an ad-hoc read-only query. */
-export type SqlValue = string | number | bigint | Uint8Array | null;
+export type SqlValue = SQLOutputValue;
 export type SqlResultRow = { readonly [column: string]: SqlValue };
 
 export type SessionRow = {
@@ -251,21 +259,47 @@ function newId(prefix: string): string {
 export type Db = Awaited<ReturnType<typeof openDb>>;
 
 /**
- * Bun has no native mkdir, but `Bun.write` creates missing parent directories. Writing an empty
- * file is safe for SQLite (a zero-byte file is a valid empty database) — but only when the file
- * does not already exist, otherwise the write would truncate a live database.
+ * A prepared statement whose rows have the shape `Row`. The SQL text, not SQLite, decides the
+ * columns, so each call site names the row type its query selects.
  */
+type Query<Row> = {
+  get(...params: SQLInputValue[]): Row | undefined;
+  all(...params: SQLInputValue[]): Row[];
+  run(...params: SQLInputValue[]): StatementResultingChanges;
+};
+
+type NamedParams = Record<string, SQLInputValue>;
+
 async function ensureParentDir(path: string): Promise<void> {
   if (path === ":memory:") return;
-  if (await Bun.file(path).exists()) return;
-  await Bun.write(path, "");
+  await mkdir(dirname(path), { recursive: true });
 }
 
+// node:sqlite runs under Node (22.13+) and under Bun 1.4+, the runtime of OpenCode's compiled
+// binary, so the plugin loads in both; bun:sqlite exists only under Bun.
 export async function openDb(path: string, options: { readonly?: boolean } = {}) {
   if (!options.readonly) await ensureParentDir(path);
-  const raw = options.readonly
-    ? new Database(path, { readonly: true })
-    : new Database(path, { create: true });
+  const raw = new DatabaseSync(path, { readOnly: options.readonly === true });
+  // Prepared statements are cached per SQL text, as bun:sqlite's `query` did.
+  const statements = new Map<string, StatementSync>();
+  const prepare = (sql: string): StatementSync => {
+    const cached = statements.get(sql);
+    if (cached) return cached;
+    const statement = raw.prepare(sql);
+    statements.set(sql, statement);
+    return statement;
+  };
+  const query = <Row extends Record<string, SQLOutputValue> = Record<string, SQLOutputValue>>(sql: string): Query<Row> => {
+    const prepared = prepare(sql);
+    return {
+      // SAFETY: Row names the columns this statement's SQL selects from the schema above.
+      get: (...params) => prepared.get(...params) as Row | undefined,
+      // SAFETY: Row names the columns this statement's SQL selects from the schema above.
+      all: (...params) => prepared.all(...params) as Row[],
+      run: (...params) => prepared.run(...params),
+    };
+  };
+  const runNamed = (sql: string, params: NamedParams) => prepare(sql).run(params);
   if (!options.readonly && path !== ":memory:") raw.exec("pragma journal_mode = wal");
   if (options.readonly) raw.exec("pragma query_only = on");
   raw.exec("pragma foreign_keys = on");
@@ -276,7 +310,7 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
     migrate() {
       raw.exec(TABLES);
       for (const added of ADDED_COLUMNS) {
-        const columns = raw.query<{ name: string }, []>(`pragma table_info(${added.table})`).all();
+        const columns = query<{ name: string }>(`pragma table_info(${added.table})`).all();
         if (!columns.some((c) => c.name === added.column)) raw.exec(`alter table ${added.table} add column ${added.ddl}`);
       }
       raw.exec(VIEWS);
@@ -295,8 +329,7 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
       title?: string | null;
       now: number;
     }) {
-      raw
-        .query(
+      runNamed(
           `insert into session (id, parent_id, project_dir, agent, model, title, first_seen, last_seen)
            values ($id, $parent, $dir, $agent, $model, $title, $now, $now)
            on conflict(id) do update set
@@ -306,8 +339,7 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
              model = coalesce(excluded.model, session.model),
              title = coalesce(excluded.title, session.title),
              last_seen = excluded.last_seen`,
-        )
-        .run({
+        {
           $id: input.id,
           $parent: input.parentId ?? null,
           $dir: input.projectDir,
@@ -315,20 +347,20 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
           $model: input.model ?? null,
           $title: input.title ?? null,
           $now: input.now,
-        });
+        },
+      );
     },
 
     session(id: string): SessionRow | undefined {
-      return raw.query<SessionRow, [string]>(`select * from session where id = ?`).get(id) ?? undefined;
+      return query<SessionRow>(`select * from session where id = ?`).get(id) ?? undefined;
     },
 
     touchSession(id: string, now: number) {
-      raw.query(`update session set last_seen = ? where id = ?`).run(now, id);
+      query(`update session set last_seen = ? where id = ?`).run(now, id);
     },
 
     currentTurn(sessionId: string): string | undefined {
-      return raw
-        .query<{ id: string }, [string]>(`select id from turn where session_id = ? and ended is null order by idx desc limit 1`)
+      return query<{ id: string }>(`select id from turn where session_id = ? and ended is null order by idx desc limit 1`)
         .get(sessionId)?.id;
     },
 
@@ -336,37 +368,35 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
       const existing = api.currentTurn(sessionId);
       if (existing) return existing;
       const idx =
-        raw.query<{ n: number }, [string]>(`select count(*) as n from turn where session_id = ?`).get(sessionId)?.n ?? 0;
+        query<{ n: number }>(`select count(*) as n from turn where session_id = ?`).get(sessionId)?.n ?? 0;
       const id = newId("turn");
-      raw
-        .query(`insert into turn (id, session_id, idx, started) values (?, ?, ?, ?)`)
+      query(`insert into turn (id, session_id, idx, started) values (?, ?, ?, ?)`)
         .run(id, sessionId, idx, now);
       return id;
     },
 
     closeTurn(turnId: string, outcome: Outcome, now: number) {
-      raw.query(`update turn set ended = ?, outcome = ? where id = ?`).run(now, outcome, turnId);
+      query(`update turn set ended = ?, outcome = ? where id = ?`).run(now, outcome, turnId);
     },
 
     turn(id: string): TurnRow | undefined {
-      return raw.query<TurnRow, [string]>(`select * from turn where id = ?`).get(id) ?? undefined;
+      return query<TurnRow>(`select * from turn where id = ?`).get(id) ?? undefined;
     },
 
     turnsForSession(sessionId: string): TurnRow[] {
-      return raw.query<TurnRow, [string]>(`select * from turn where session_id = ? order by idx`).all(sessionId);
+      return query<TurnRow>(`select * from turn where session_id = ? order by idx`).all(sessionId);
     },
 
     bumpTurn(turnId: string, column: "retries" | "compactions") {
-      raw.query(`update turn set ${column} = ${column} + 1 where id = ?`).run(turnId);
+      query(`update turn set ${column} = ${column} + 1 where id = ?`).run(turnId);
     },
 
     addPermissionWait(turnId: string, ms: number) {
-      raw.query(`update turn set permission_wait_ms = permission_wait_ms + ? where id = ?`).run(Math.round(ms), turnId);
+      query(`update turn set permission_wait_ms = permission_wait_ms + ? where id = ?`).run(Math.round(ms), turnId);
     },
 
     recordStep(turnId: string, step: { tokensIn: number; tokensOut: number; tokensReasoning: number; cost: number }) {
-      raw
-        .query(
+      query(
           `update turn set steps = steps + 1,
              tokens_in = tokens_in + ?, tokens_out = tokens_out + ?,
              tokens_reasoning = tokens_reasoning + ?, cost = cost + ?
@@ -376,8 +406,7 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
     },
 
     recordUsage(turnId: string, usage: { tokensIn: number; tokensOut: number; tokensReasoning: number; cost: number }) {
-      raw
-        .query(
+      query(
           `update turn set tokens_in = tokens_in + ?, tokens_out = tokens_out + ?,
              tokens_reasoning = tokens_reasoning + ?, cost = cost + ?
            where id = ?`,
@@ -396,9 +425,8 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
       error?: string;
     }) {
       const seq =
-        raw.query<{ n: number }, [string]>(`select count(*) as n from tool_call where turn_id = ?`).get(input.turnId)?.n ?? 0;
-      raw
-        .query(
+        query<{ n: number }>(`select count(*) as n from tool_call where turn_id = ?`).get(input.turnId)?.n ?? 0;
+      query(
           `insert or replace into tool_call (id, turn_id, seq, tool, input_hash, input_summary, duration_ms, status, error)
            values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
@@ -413,16 +441,15 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
           input.status,
           input.error ?? null,
         );
-      raw.query(`update turn set tool_calls = tool_calls + 1 where id = ?`).run(input.turnId);
+      query(`update turn set tool_calls = tool_calls + 1 where id = ?`).run(input.turnId);
     },
 
     toolCalls(turnId: string): ToolCallRow[] {
-      return raw.query<ToolCallRow, [string]>(`select * from tool_call where turn_id = ? order by seq`).all(turnId);
+      return query<ToolCallRow>(`select * from tool_call where turn_id = ? order by seq`).all(turnId);
     },
 
     toolCallsP90ForAgent(agent: string): number | undefined {
-      const rows = raw
-        .query<{ n: number }, [string]>(
+      const rows = query<{ n: number }>(
           `select t.tool_calls as n from turn t join session s on s.id = t.session_id
            where s.agent = ? and t.ended is not null order by n`,
         )
@@ -434,8 +461,7 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
 
     insertFriction(input: FrictionInput): string {
       const id = newId("fr");
-      raw
-        .query(
+      query(
           `insert into friction (id, session_id, turn_id, source, type, severity, evidence, root_cause, fix_target, fix_suggestion, created)
            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
@@ -456,11 +482,11 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
     },
 
     frictionForSession(sessionId: string): FrictionRow[] {
-      return raw.query<FrictionRow, [string]>(`select * from friction where session_id = ? order by created`).all(sessionId);
+      return query<FrictionRow>(`select * from friction where session_id = ? order by created`).all(sessionId);
     },
 
     friction(id: string): FrictionRow | undefined {
-      return raw.query<FrictionRow, [string]>(`select * from friction where id = ?`).get(id) ?? undefined;
+      return query<FrictionRow>(`select * from friction where id = ?`).get(id) ?? undefined;
     },
 
     /** Agent-reported issues, newest first. `status: "all"` includes resolved and dismissed ones. */
@@ -468,8 +494,7 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
       const status = filter.status ?? "open";
       const session = filter.sessionId ?? "";
       const project = filter.projectDir ?? "";
-      return raw
-        .query<IssueRow, [string, string, string, string, string, string, number]>(
+      return query<IssueRow>(
           `select f.*, s.title as session_title, s.project_dir as project_dir, t.idx as turn_idx
            from friction f
            left join session s on s.id = f.session_id
@@ -486,8 +511,7 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
 
     issue(id: string): IssueRow | undefined {
       return (
-        raw
-          .query<IssueRow, [string]>(
+        query<IssueRow>(
             `select f.*, s.title as session_title, s.project_dir as project_dir, t.idx as turn_idx
              from friction f
              left join session s on s.id = f.session_id
@@ -500,8 +524,7 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
 
     /** Projects with agent-reported issues, most open issues first. */
     issueProjects(): ProjectCountRow[] {
-      return raw
-        .query<ProjectCountRow, []>(
+      return query<ProjectCountRow>(
           `select coalesce(s.project_dir, '') as project_dir,
                   sum(case when f.status = 'open' then 1 else 0 end) as open,
                   count(*) as total
@@ -514,21 +537,19 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
 
     /** Returns false when no agent-reported issue has this id. */
     linkFixSession(id: string, sessionId: string): boolean {
-      return raw.query(`update friction set fix_session_id = ? where id = ? and source = 'agent'`).run(sessionId, id).changes > 0;
+      return query(`update friction set fix_session_id = ? where id = ? and source = 'agent'`).run(sessionId, id).changes > 0;
     },
 
     /** The issue a fix session was opened for, if any. */
     issueForFixSession(sessionId: string): IssueRow | undefined {
-      const row = raw
-        .query<{ id: string }, [string]>(`select id from friction where fix_session_id = ? and source = 'agent' order by created desc limit 1`)
+      const row = query<{ id: string }>(`select id from friction where fix_session_id = ? and source = 'agent' order by created desc limit 1`)
         .get(sessionId);
       return row ? api.issue(row.id) : undefined;
     },
 
     /** Count of open agent-reported issues per session. */
     openIssueCounts(): Record<string, number> {
-      const rows = raw
-        .query<{ session_id: string; n: number }, []>(
+      const rows = query<{ session_id: string; n: number }>(
           `select session_id, count(*) as n from friction where source = 'agent' and status = 'open' group by session_id`,
         )
         .all();
@@ -537,16 +558,14 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
 
     /** Returns false when no agent-reported issue has this id. */
     setIssueStatus(id: string, status: IssueStatus, resolution?: string | null): boolean {
-      const result = raw
-        .query(`update friction set status = ?, resolution = ?, resolved_at = ? where id = ? and source = 'agent'`)
+      const result = query(`update friction set status = ?, resolution = ?, resolved_at = ? where id = ? and source = 'agent'`)
         .run(status, resolution ?? null, status === "open" ? null : Date.now(), id);
       return result.changes > 0;
     },
 
     /** Rule-detector hits grouped by type since `since` (epoch ms). */
     ruleSummary(since = 0): RuleSummaryRow[] {
-      return raw
-        .query<RuleSummaryRow, [number]>(
+      return query<RuleSummaryRow>(
           `select type, count(*) as n, count(distinct session_id) as sessions, max(created) as last
            from friction where source = 'rule' and created >= ?
            group by type order by n desc`,
@@ -557,7 +576,7 @@ export async function openDb(path: string, options: { readonly?: boolean } = {})
     readonlyQuery(sql: string): SqlResultRow[] {
       if (!READONLY.test(sql)) throw new Error("Only SELECT / WITH statements are allowed");
       if (sql.trim().replace(/;\s*$/, "").includes(";")) throw new Error("Only a single statement is allowed");
-      return raw.query<SqlResultRow, []>(sql).all();
+      return query<SqlResultRow>(sql).all();
     },
   };
 

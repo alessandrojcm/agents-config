@@ -1,5 +1,7 @@
+import { spawnSync } from "node:child_process";
+
 import { Plugin } from "@opencode/plugin";
-import { buildGitButlerInstructions, isDirectGitCommand } from "./policy";
+import { buildGitButlerInstructions, isDirectGitCommand } from "./policy.ts";
 
 /**
  * Git Guardian
@@ -53,22 +55,12 @@ export default Plugin.define({
 
 async function detectGitRepository(directory: string): Promise<boolean> {
   try {
-    const runtime = (globalThis as { Bun?: unknown }).Bun as
-      | {
-          spawnSync: (
-            cmd: string[],
-            opts: Record<string, unknown>,
-          ) => { exitCode: number };
-        }
-      | undefined;
-    if (!runtime) return false;
-
-    const result = runtime.spawnSync(["git", "rev-parse", "--show-toplevel"], {
+    // node:child_process runs under both Bun (the Mac's OpenCode) and Node (the Brain).
+    const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
       cwd: directory,
-      stdout: "ignore",
-      stderr: "ignore",
+      stdio: "ignore",
     });
-    return result.exitCode === 0;
+    return result.status === 0;
   } catch {
     // A failed probe is treated as a directory without a Git repository.
     return false;
