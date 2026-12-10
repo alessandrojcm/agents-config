@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { Schema } from "effect";
 import type { FixTarget, Severity, ToolCallRow, TurnRow } from "./db.ts";
 
@@ -155,7 +157,7 @@ function canonical(value: JsonValue): JsonValue {
 }
 
 export function hashInput(input: JsonValue): string {
-  return new Bun.CryptoHasher("sha1")
+  return createHash("sha1")
     .update(JSON.stringify(canonical(input)) ?? "undefined")
     .digest("hex")
     .slice(0, 16);

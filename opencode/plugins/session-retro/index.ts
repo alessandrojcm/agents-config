@@ -32,8 +32,8 @@ type EventData = {
 type RetroEvent = { type: string; location?: { directory: string }; data: EventData };
 
 function defaultDbPath(): string {
-  const xdg = Bun.env.XDG_DATA_HOME;
-  const base = xdg && xdg.length > 0 ? xdg : `${Bun.env.HOME ?? "."}/.local/share`;
+  const xdg = process.env.XDG_DATA_HOME;
+  const base = xdg && xdg.length > 0 ? xdg : `${process.env.HOME ?? "."}/.local/share`;
   return `${base.replace(/\/+$/, "")}/opencode/session-retro.db`;
 }
 

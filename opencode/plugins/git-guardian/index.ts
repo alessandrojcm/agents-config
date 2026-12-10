@@ -1,5 +1,6 @@
 import { Plugin } from "@opencode/plugin";
-import { buildGitButlerInstructions, isDirectGitCommand } from "./policy";
+import { runProcess } from "../../tools/project-process.ts";
+import { buildGitButlerInstructions, isDirectGitCommand } from "./policy.ts";
 
 /**
  * Git Guardian
@@ -51,24 +52,17 @@ export default Plugin.define({
   },
 });
 
-async function detectGitRepository(directory: string): Promise<boolean> {
-  try {
-    const runtime = (globalThis as { Bun?: unknown }).Bun as
-      | {
-          spawnSync: (
-            cmd: string[],
-            opts: Record<string, unknown>,
-          ) => { exitCode: number };
-        }
-      | undefined;
-    if (!runtime) return false;
+// A directory that became a repository stays one, so only positive answers are cached; a negative
+// one is probed again, since `but init` can run mid-session.
+const knownRepositories = new Set<string>();
 
-    const result = runtime.spawnSync(["git", "rev-parse", "--show-toplevel"], {
-      cwd: directory,
-      stdout: "ignore",
-      stderr: "ignore",
-    });
-    return result.exitCode === 0;
+async function detectGitRepository(directory: string): Promise<boolean> {
+  if (knownRepositories.has(directory)) return true;
+  try {
+    // Probed where the directory lives: on the remote-opencode Brain, a Project's Sandbox.
+    const result = await runProcess(["git", "rev-parse", "--show-toplevel"], { cwd: directory });
+    if (result.code === 0) knownRepositories.add(directory);
+    return result.code === 0;
   } catch {
     // A failed probe is treated as a directory without a Git repository.
     return false;

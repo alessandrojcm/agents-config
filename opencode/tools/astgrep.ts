@@ -1,8 +1,7 @@
 import { Plugin } from "@opencode/plugin/effect";
 import { Effect, Schema } from "effect";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+
+import { runProcess } from "./project-process.ts";
 
 // Language aliases ast-grep's built-in tree-sitter grammars support.
 // Source: https://ast-grep.github.io/reference/languages.html
@@ -39,37 +38,6 @@ const LANGS = [
 
 type Lang = typeof LANGS[number];
 
-const EXT_BY_LANG: Record<Lang, string> = {
-  bash: ".sh",
-  c: ".c",
-  cpp: ".cpp",
-  csharp: ".cs",
-  css: ".css",
-  elixir: ".ex",
-  go: ".go",
-  haskell: ".hs",
-  hcl: ".hcl",
-  html: ".html",
-  java: ".java",
-  javascript: ".js",
-  js: ".js",
-  jsx: ".jsx",
-  json: ".json",
-  kotlin: ".kt",
-  lua: ".lua",
-  nix: ".nix",
-  php: ".php",
-  python: ".py",
-  ruby: ".rb",
-  rust: ".rs",
-  scala: ".scala",
-  solidity: ".sol",
-  swift: ".swift",
-  typescript: ".ts",
-  tsx: ".tsx",
-  yaml: ".yaml",
-};
-
 const astGrepExe = "ast-grep";
 
 export const EMPTY_PATTERN_RESULT_HINT =
@@ -98,24 +66,19 @@ async function runAstGrep(
   args: string[],
   cwd: string,
   signal: AbortSignal,
+  stdin?: string,
 ): Promise<string> {
-  const proc = Bun.spawn({
-    cmd: [astGrepExe, ...args],
-    cwd,
-    stdout: "pipe",
-    stderr: "pipe",
-    signal,
-  });
-  const [exitCode, stdout, stderr] = await Promise.all([
-    proc.exited,
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ]);
+  // On the remote-opencode Brain, a Project directory's commands run on its Sandbox, so ast-grep
+  // must be on that machine's PATH (see project-process.ts).
+  const { code: exitCode, stdout, stderr } = await runProcess([astGrepExe, ...args], { cwd, signal, stdin });
   const out = stdout.trim();
   const err = stderr.trim();
 
   // ast-grep exits 0 for pattern parse errors and puts warnings on stderr.
   if (out === "[]" && err) return `[]\n\nast-grep warning:\n${err}`;
+  if (exitCode === 127 && !out) {
+    return `ast-grep is not installed on the machine that holds ${cwd}${err ? `\n${err}` : ""}`;
+  }
   if (exitCode !== 0 && !out) {
     return `ast-grep exited ${exitCode}${err ? `\n${err}` : ""}`;
   }
@@ -140,23 +103,15 @@ rule:
   ${ruleBody.replace(/\n/g, "\n  ")}`;
 }
 
+// The snippet goes in on stdin rather than in a temporary file, so the command needs no file on
+// whichever machine runs it.
 const runAstGrepOnSnippet = Effect.fn("astgrep.runAstGrepOnSnippet")(function* (
-  argsBeforePath: string[],
-  lang: Lang,
+  args: string[],
   code: string,
   cwd: string,
 ) {
   return yield* Effect.tryPromise({
-    try: async (signal) => {
-      const tempDir = await mkdtemp(join(tmpdir(), "opencode-astgrep-"));
-      const tempFile = join(tempDir, `snippet${EXT_BY_LANG[lang]}`);
-      await writeFile(tempFile, code);
-      try {
-        return await runAstGrep([...argsBeforePath, tempFile], cwd, signal);
-      } finally {
-        await rm(tempDir, { recursive: true, force: true });
-      }
-    },
+    try: (signal) => runAstGrep([...args, "--stdin"], cwd, signal, code),
     catch: (cause) =>
       `ast-grep failed: ${cause instanceof Error ? cause.message : String(cause)}`,
   }).pipe(Effect.catch((message) => Effect.succeed(message)));
@@ -248,7 +203,7 @@ The default is a preview. Set apply: true only after reviewing the preview; it p
 
 const debugDescription = `Debug how ast-grep parses a query pattern without searching the codebase. Use cst to discover exact tree-sitter kinds, ast for named nodes, and pattern to inspect metavariables. This is the recovery tool when an expected structural pattern misses.`;
 
-const testPatternDescription = `Test a simple ast-grep pattern against a representative code snippet before searching the repository. It writes the snippet to a temporary file and returns compact match JSON. Use astgrep_pattern after the pattern matches.`;
+const testPatternDescription = `Test a simple ast-grep pattern against a representative code snippet before searching the repository. It passes the snippet on stdin and returns compact match JSON. Use astgrep_pattern after the pattern matches.`;
 
 const ruleDescription = `Structural code search using ast-grep YAML rule mode for relational or composite queries. Use inside, has, not, all, or any when a single pattern cannot express the query. Supply only the contents under rule:. Always add stopBy: end to relational sub-rules. Validate complex rules first with astgrep_test_rule.`;
 
@@ -340,7 +295,6 @@ export default Plugin.define({
               const cwd = sessionDirectory;
               const output = yield* runAstGrepOnSnippet(
                 ["run", "--pattern", pattern, "--lang", lang, "--json=compact"],
-                lang,
                 code,
                 cwd,
               );
@@ -362,7 +316,6 @@ export default Plugin.define({
               const fullRule = fullRuleFor(lang, rule);
               const output = yield* runAstGrepOnSnippet(
                 ["scan", "--inline-rules", fullRule, "--json=compact"],
-                lang,
                 code,
                 cwd,
               );

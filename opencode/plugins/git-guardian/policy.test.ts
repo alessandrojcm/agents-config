@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   buildGitButlerInstructions,
   isDirectGitCommand,
-} from "./policy";
+} from "./policy.ts";
 
 describe("isDirectGitCommand", () => {
   it("matches direct git commands and commands after shell separators", () => {
