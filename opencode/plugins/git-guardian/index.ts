@@ -1,6 +1,5 @@
-import { spawnSync } from "node:child_process";
-
 import { Plugin } from "@opencode/plugin";
+import { runProcess } from "../../tools/project-process.ts";
 import { buildGitButlerInstructions, isDirectGitCommand } from "./policy.ts";
 
 /**
@@ -53,14 +52,17 @@ export default Plugin.define({
   },
 });
 
+// A directory that became a repository stays one, so only positive answers are cached; a negative
+// one is probed again, since `but init` can run mid-session.
+const knownRepositories = new Set<string>();
+
 async function detectGitRepository(directory: string): Promise<boolean> {
+  if (knownRepositories.has(directory)) return true;
   try {
-    // node:child_process runs under both Bun (the Mac's OpenCode) and Node (the Brain).
-    const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
-      cwd: directory,
-      stdio: "ignore",
-    });
-    return result.status === 0;
+    // Probed where the directory lives: on the remote-opencode Brain, a Project's Sandbox.
+    const result = await runProcess(["git", "rev-parse", "--show-toplevel"], { cwd: directory });
+    if (result.code === 0) knownRepositories.add(directory);
+    return result.code === 0;
   } catch {
     // A failed probe is treated as a directory without a Git repository.
     return false;
