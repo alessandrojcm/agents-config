@@ -16,26 +16,12 @@
       "system": "{file:./prompts/build.md}",
       "model": "claude-agent/opus",
       "permissions": [
-        { "action": "sentry_*", "resource": "*", "effect": "deny" },
         { "action": "grep", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "indexer", "effect": "allow" },
         { "action": "subagent", "resource": "docs", "effect": "allow" },
         { "action": "subagent", "resource": "browser", "effect": "allow" },
         { "action": "subagent", "resource": "build", "effect": "allow" }
-      ]
-    },
-    "triaging": {
-      "description": "Investigates production issues with Sentry access. Use when debugging incidents, errors, traces, logs, monitors, service health, or observability questions.",
-      "system": "{file:./prompts/build.md}",
-      "model": "claude-agent/opus",
-      "permissions": [
-        { "action": "sentry_*", "resource": "*", "effect": "allow" },
-        { "action": "grep", "resource": "*", "effect": "deny" },
-        { "action": "subagent", "resource": "*", "effect": "deny" },
-        { "action": "subagent", "resource": "indexer", "effect": "allow" },
-        { "action": "subagent", "resource": "docs", "effect": "allow" },
-        { "action": "subagent", "resource": "browser", "effect": "allow" }
       ]
     }
   },
