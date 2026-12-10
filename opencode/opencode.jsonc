@@ -8,32 +8,20 @@
     "./plugins/session-retro"
   ],
   "instructions": [
-    "/Users/alessandrojcm/.config/opencode/instructions/report-issue.md"
+    "{env:HOME}/.config/opencode/instructions/report-issue.md"
   ],
   "mcp": {
     "servers": {
-      "ynab": {
-        "type": "local",
-        "command": [
-          "uv",
-          "tool",
-          "run",
-          "mcp-ynab"
-        ],
-        "environment": {
-          "YNAB_API_KEY": "{file:~/.secrets/ynab-api-key}"
-        }
-      },
       "browse": {
         "type": "local",
         "command": [
-          "/Users/alessandrojcm/.local/bin/browse",
+          "{env:HOME}/.local/bin/browse",
           "mcp"
         ],
         "environment": {
           "OPENCODE_BROWSER_RUNTIME": "auto-update"
         },
-        "cwd": "/Users/alessandrojcm",
+        "cwd": "{env:HOME}",
         "pool": true
       }
     }
