@@ -1,0 +1,320 @@
+version = 1
+# OpenCode only: with "claude", dotagents 3.5.0 replaces ~/.claude/skills with a symlink
+# and moves claude.ai synced/ skills into ~/.agents/skills.
+agents = ["opencode"]
+
+# anthropics/skills
+[[skills]]
+name = "frontend-design"
+source = "anthropics/skills"
+
+# cloudflare/skills
+[[skills]]
+name = "agents-sdk"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "basin"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "cloudflare-email-service"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "cloudflare-one"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "cloudflare-one-migrations"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "durable-objects"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "k2"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "nextjs-on-cloudflare"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "sandbox-migrate-to-next"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "sandbox-next"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "sandbox-stable"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "turnstile-spin"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "web-perf"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "workers-best-practices"
+source = "cloudflare/skills"
+
+[[skills]]
+name = "wrangler"
+source = "cloudflare/skills"
+
+# cursor/plugins
+[[skills]]
+name = "unslop"
+source = "cursor/plugins"
+path = "pstack/skills/unslop"
+
+# dmmulroy/anti-slop
+[[skills]]
+name = "install-anti-slop"
+source = "dmmulroy/anti-slop"
+
+# emilkowalski/skills
+[[skills]]
+name = "animate"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "animation-performance"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "animation-vocabulary"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "ask-emil"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "break-ui"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "choreograph"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "emil-design-eng"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "find-animation-opportunities"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "gestures"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "improve-animations"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "learn-taste"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "pick-ui-library"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "remove-animations"
+source = "emilkowalski/skills"
+
+[[skills]]
+name = "review-animations"
+source = "emilkowalski/skills"
+
+# humanlayer/skills
+[[skills]]
+name = "show-me"
+source = "humanlayer/skills"
+path = "plugins/show-me/skills/show-me"
+
+[[skills]]
+name = "visual-pr"
+source = "humanlayer/skills"
+path = "plugins/visual-pr/skills/visual-pr"
+
+# mattpocock/skills
+[[skills]]
+name = "ask-matt"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "code-review"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "codebase-design"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "diagnosing-bugs"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "domain-modeling"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "grill-me"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "grill-with-docs"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "grilling"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "handoff"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "implement"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "improve-codebase-architecture"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "prototype"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "research"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "setup-matt-pocock-skills"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "tdd"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "to-questionnaire"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "to-spec"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "to-tickets"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "triage"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "wait-what"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "wayfinder"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "wizard"
+source = "mattpocock/skills"
+
+[[skills]]
+name = "writing-for-agents"
+source = "mattpocock/skills"
+
+# remorses/playwriter
+[[skills]]
+name = "playwriter"
+source = "remorses/playwriter"
+
+# Local skills authored in this repo
+[[skills]]
+name = "ast-grep-linter"
+source = "path:skills/ast-grep-linter"
+
+[[skills]]
+name = "codebase-patterns"
+source = "path:skills/codebase-patterns"
+
+[[skills]]
+name = "deslopifier"
+source = "path:skills/deslopifier"
+
+[[skills]]
+name = "edit-toast-template-placeholder"
+source = "path:skills/edit-toast-template-placeholder"
+
+[[skills]]
+name = "gitbutler"
+source = "path:skills/gitbutler"
+
+[[skills]]
+name = "lookup-restaurant-guid-for-management-set"
+source = "path:skills/lookup-restaurant-guid-for-management-set"
+
+[[skills]]
+name = "parallelize-tickets"
+source = "path:skills/parallelize-tickets"
+
+[[skills]]
+name = "rex"
+source = "path:skills/rex"
+
+[[skills]]
+name = "snowflake-cli"
+source = "path:skills/snowflake-cli"
+
+[[skills]]
+name = "update-agents-md"
+source = "path:skills/update-agents-md"
+
+[[skills]]
+name = "writing-tickets"
+source = "path:skills/writing-tickets"
+
+# Agents: source in subagents/agents/<name>.md; the OpenCode file is embedded
+# under dotagents_native.opencode. Generated into ~/.config/opencode/agents/.
+
+[[subagents]]
+name = "browser"
+source = "path:subagents"
+targets = ["opencode"]
+
+[[subagents]]
+name = "build"
+source = "path:subagents"
+targets = ["opencode"]
+
+[[subagents]]
+name = "docs"
+source = "path:subagents"
+targets = ["opencode"]
+
+[[subagents]]
+name = "indexer"
+source = "path:subagents"
+targets = ["opencode"]
+
+[[subagents]]
+name = "structural-indexer"
+source = "path:subagents"
+targets = ["opencode"]

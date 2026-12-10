@@ -1,0 +1,12 @@
+# Tools this config needs. bootstrap.sh links this file into
+# ~/.config/mise/conf.d/ so the tools are available globally, not only in ~/.agents.
+[tools]
+node = "latest"
+bun = "latest"
+uv = "latest"
+ast-grep = "latest"
+"npm:@sentry/dotagents" = "3.5.0"
+
+[tasks.agents-sync]
+description = "Reinstall skills, agents and plugin dependencies from ~/.agents"
+run = "{{env.HOME}}/.agents/bootstrap.sh"

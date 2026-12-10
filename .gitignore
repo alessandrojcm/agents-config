@@ -1,4 +1,3 @@
-# dot-agents generated files
 .DS_Store
 *.swp
 *.swo
@@ -8,10 +7,26 @@
 local/*
 !local/.gitkeep
 
-# Secrets (add your own patterns)
-# secrets/
-# *.secret
-# .env*
-
 skills/**/__pycache__/*
 skills/copy-adoption-report/**
+
+
+# OpenCode config (opencode/ is symlinked from ~/.config/opencode)
+opencode/node_modules
+opencode/.opencode/node_modules
+opencode/.gitignore
+# Machine-local OpenCode config, merged with the tracked opencode.jsonc
+opencode/opencode.json
+opencode/bench/*
+opencode/scripts/*
+opencode/commands/work-ticket.md
+opencode/.npmrc
+opencode/package-lock.json
+opencode/service*
+opencode/agent/
+opencode/.ghcontext
+opencode/toast-marketplace/
+
+# dotagents generated output
+agents/
+opencode/agents/
