@@ -27,6 +27,6 @@ opencode/agent/
 opencode/.ghcontext
 opencode/toast-marketplace/
 
-# dotagents generated output
-agents/
+# dotagents generated output. Anchored: subagents/agents/ holds the tracked agent sources.
+/agents/
 opencode/agents/
