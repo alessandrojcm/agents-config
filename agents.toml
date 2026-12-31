@@ -81,62 +81,76 @@ path = "pstack/skills/unslop"
 name = "install-anti-slop"
 source = "dmmulroy/anti-slop"
 
-# emilkowalski/skills
+# emilkowalski/skills, pinned: later commits removed animate and other skills used here.
 [[skills]]
 name = "animate"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "animation-performance"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "animation-vocabulary"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "ask-emil"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "break-ui"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "choreograph"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "emil-design-eng"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "find-animation-opportunities"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "gestures"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "improve-animations"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "learn-taste"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "pick-ui-library"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "remove-animations"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 [[skills]]
 name = "review-animations"
 source = "emilkowalski/skills"
+ref = "17a34418ac3085aa806f09be5669100ad13117a5"
 
 # humanlayer/skills
 [[skills]]
