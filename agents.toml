@@ -1,7 +1,8 @@
 version = 1
-# OpenCode only: with "claude", dotagents 3.5.0 replaces ~/.claude/skills with a symlink
+# Pi reads ~/.agents/skills itself; dotagents generates no subagents for it.
+# Not "claude": dotagents 3.5.0 replaces ~/.claude/skills with a symlink
 # and moves claude.ai synced/ skills into ~/.agents/skills.
-agents = ["opencode"]
+agents = ["opencode", "pi"]
 
 # anthropics/skills
 [[skills]]
